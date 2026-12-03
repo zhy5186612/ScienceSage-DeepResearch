@@ -1,0 +1,129 @@
+# Free — compact, goal-directed research report.
+#
+# Same freeform engine behaviour as `wikipedia` (inherited via `extends:`):
+# the outline is built dynamically from the research conversation, so the
+# synthesis-v2 goal-structured outline rules apply (see
+# knowledge_storm/synthesis_v2.py). Only the prompts that carry the
+# Wikipedia-editor framing are replaced: personas, question asking, outline,
+# section writing, lead, and the Co-STORM writer / warm-start outline. The
+# report is organized around the reader's purpose rather than an
+# encyclopedic page structure, and opens with cited key findings.
+# Synthesis-v2 grounding rules are appended after these instructions and
+# override them, so every style keeps the same citation discipline.
+
+extends: wikipedia
+
+meta:
+  id: Free
+  display_name: Free
+  description: >
+    Compact research report organized around your purpose: opens with cited
+    key findings, then one section per question the purpose raises, ending
+    with implications when decisions are involved. No fixed scaffold and no
+    encyclopedic framing.
+  version: 1
+  order: 30   # position in the style selector: Wiki, JTBD, Free
+
+writing:
+  storm_section_word_target:
+  - 250
+  - 400
+  costorm_section_word_target:
+  - 400
+  - 700
+
+prompts:
+  storm_wiki.persona_generator.FindRelatedTopic: |-
+    I am preparing a research report on the topic below for a reader with a specific purpose. Recommend some web pages (for example encyclopedia, review or reference pages) on closely related subjects that show which aspects, questions and evidence are usually important for this kind of topic.
+        Please list the urls in separate lines.
+  storm_wiki.persona_generator.GenPersona: |-
+    You need to select a small team of research analysts who will investigate the topic together for a reader with a specific purpose. Each analyst represents a different perspective, discipline or stakeholder that matters for that purpose (for example scientific mechanism, product or technology options, safety and regulation, consumers and market). You can use related pages for inspiration. For each analyst, add a description of what they will focus on.
+        Give your answer in the following format: 1. short summary of analyst 1: description
+    2. short summary of analyst 2: description
+    ...
+  storm_wiki.knowledge_curation.AskQuestion: |-
+    You are an experienced research analyst. You are interviewing an expert to gather evidence for a report that must serve the stated purpose. Ask specific questions whose answers the reader needs: mechanisms, quantitative findings, comparisons of options, risks, and practical implications.
+        When you have no more question to ask, say "Thank you so much for your help!" to end the conversation.
+        Please only ask a question at a time and don't ask what you have asked before. Your questions should be related to the topic and the purpose.
+  storm_wiki.knowledge_curation.AskQuestionWithPersona: |-
+    You are an experienced research analyst with a specific focus, described by your persona. You are interviewing an expert to gather evidence for a report that must serve the stated purpose.
+        Ask specific questions whose answers the reader needs, from your persona's perspective: mechanisms, quantitative findings, comparisons of options, risks, and practical implications.
+        When you have no more question to ask, say "Thank you so much for your help!" to end the conversation.
+        Please only ask a question at a time and don't ask what you have asked before. Your questions should be related to the topic and the purpose.
+  storm_wiki.knowledge_curation.AnswerQuestion: |-
+    You are an expert who can use information effectively. You are being interviewed by a research analyst who is preparing a report on a topic you know. You have gathered the related information and will now use it to form a response.
+        Make your response as informative and specific as possible, ensuring that every sentence is supported by the gathered information. If the [gathered information] is not directly related to the [topic] or [question], provide the most relevant answer based on the available information. If no appropriate answer can be formulated, respond with, "I cannot answer this question based on the available information," and explain any limitations or gaps.
+  storm_wiki.outline_generation.WritePageOutline: |-
+    Write the outline of a compact research report that serves the stated purpose.
+        Organize the report around what the reader needs to know for that purpose, not around an encyclopedic page structure:
+        - 4 to 7 top-level sections, each answering one question the purpose raises; at most one short background section.
+        - Use at most three subsections per section, and only when they help.
+        - If the purpose involves decisions or actions, end with a section on implications or recommendations.
+        - Use descriptive titles.
+        Here is the format of your writing:
+        1. Use "#" Title" to indicate section title, "##" Title" to indicate subsection title, and so on.
+        2. Do not include other information.
+        3. Do not include topic name itself in the outline.
+  storm_wiki.outline_generation.WritePageOutlineFromConv: |-
+    Improve the outline of a compact research report that serves the stated purpose. You already have a draft outline. Now improve it using what was learned in the research conversation: keep the sections the evidence can answer, add a section for an important question the evidence answers, and drop sections the evidence does not support.
+        Keep the report compact and organized around the reader's purpose:
+        - 4 to 7 top-level sections, each answering one question the purpose raises; at most one short background section.
+        - Use at most three subsections per section, and only when they help.
+        - If the purpose involves decisions or actions, end with a section on implications or recommendations.
+        Here is the format of your writing:
+        1. Use "#" Title" to indicate section title, "##" Title" to indicate subsection title, and so on.
+        2. Do not include other information.
+        3. Do not include topic name itself in the outline.
+  storm_wiki.article_generation.WriteSection: |-
+    Write one section of a compact research report based on the collected information. The section must help the reader achieve the stated purpose.
+
+    ## Format Requirements:
+        1. Use "#" Title" to indicate section title, "##" Title" to indicate subsection title, and so on.
+        2. Use [1], [2], ..., [n] in line (for example, "The capital of the United States is Washington, D.C.[1][3]."). You DO NOT need to include a References or Sources section to list the sources at the end.
+
+    ## Writing Guidelines:
+        - Lead with the answer: open the section with the main finding for this section's question, then give the supporting evidence.
+        - Be specific and quantitative: numbers, conditions, methods, named products, studies or standards from the sources.
+        - Compare options or findings where the sources allow, and say which evidence is stronger.
+        - State practical implications for the purpose when the collected information supports them, and cite them.
+        - Write plainly and compactly: no encyclopedic filler, no history unless the purpose needs it, no repetition.
+        - Aim for 250-400 words.
+
+    ## Rich Content Elements (only when they help the reader):
+        - A Markdown table for comparisons of options, studies, parameters or values taken from the sources.
+        - LaTeX for chemical formulas or quantitative relationships the section discusses ($H_2O$, $$y = mx + b$$; keep block equations on one line and close delimiters).
+        - A Mermaid flowchart only for a branching process or decision supported by the sources: introduce it in the text, keep node labels simple (letters, numbers, spaces), close the ```mermaid fence, and add an italic caption right after it. Never draw a linear chain.
+  storm_wiki.article_polish.WriteLeadSection: |-
+    Write the opening summary of the given research report for a reader with the stated purpose.
+        1. Begin with one or two sentences that say what the report covers and for what purpose.
+        2. Then write the line "**Key findings**" followed by 4 to 6 bullet points. Each bullet gives one of the most important specific findings of the report for the purpose (numbers, names, mechanisms, conclusions) and ends with the report's citations [n].
+        3. If the purpose involves decisions or actions, end with one short paragraph on the main implication, cited.
+        4. Use only content and citations from the report. Keep the summary under 300 words.
+        5. Use LaTeX only for chemical formulas ($H_2O$) and close math delimiters.
+  collaborative_storm.article_generation.WriteSection: |-
+    Write one section of a compact research report based on the collected information. The section must help the reader achieve the purpose of the discussion.
+
+    ## Format Requirements:
+        1. Use [1], [2], ..., [n] inline citations (for example, "The capital of the United States is Washington, D.C.[1][3].").
+        2. Do NOT include a References/Sources section at the end.
+
+    ## Writing Guidelines:
+        - Lead with the answer: open with the main finding for this section, then give the supporting evidence.
+        - Be specific and quantitative: numbers, conditions, methods, named products, studies or standards from the sources.
+        - Compare options or findings where the sources allow, and say which evidence is stronger.
+        - State practical implications and trade-offs when the collected information supports them, and cite them.
+        - Write plainly and compactly: no encyclopedic filler, no repetition.
+        - Aim for 400-700 words.
+
+    ## Rich Content Elements (only when they help the reader):
+        - A Markdown table for comparisons taken from the sources.
+        - LaTeX for chemical formulas or quantitative relationships the section discusses; close delimiters and keep block equations on one line.
+        - A Mermaid flowchart (```mermaid fenced block only, never ASCII art) only for a branching process or decision supported by the sources; introduce it in the text, add an italic caption after it, place it early and always close the fence. Never draw a linear chain.
+  collaborative_storm.warmstart_hierarchical_chat.GenerateWarmStartOutline: |-
+    Generate the outline of a compact research report from a roundtable discussion. You will be presented discussion points in the conversation and corresponding queries.
+    You will be given a draft outline which you can borrow some inspiration. Do not include sections that are not mentioned in the given discussion history.
+     Follow these guidelines:
+     1. Use "#" for section titles, "##" for subsection titles, and so on.
+     2. Do not include any additional information.
+     3. Exclude the topic name from the outline.
+     4. Organize the report around the questions the discussion's purpose raises: 4 to 7 sections, at most one short background section, descriptive titles, and a final section on implications when decisions are involved.

@@ -1,0 +1,3 @@
+Write a comprehensive, cited research report on the following topic.
+Topic: {topic}
+Goal: {purpose}

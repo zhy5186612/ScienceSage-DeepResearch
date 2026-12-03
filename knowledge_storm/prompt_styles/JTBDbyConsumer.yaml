@@ -1,0 +1,316 @@
+# JTBDbyConsumer — Jobs-To-Be-Done by Consumer business report.
+#
+# This style fixes the report scaffold (sections I–VII below) and overrides
+# section-writing prompts so each section is produced in JTBD register
+# instead of generic Wikipedia register. All other prompts are inherited
+# from `wikipedia.yaml` via `extends:`.
+#
+# Engine behaviour driven by this YAML (see prompt_styles/scaffold.py):
+#   - outline.style = fixed_scaffold + outline.scaffold
+#       → AutoPilot (STORM): the draft and refined outlines are repaired so
+#         the top-level "#" headings are exactly the scaffold titles, in
+#         order; the LLM only fills "##"/"###" sub-headings. Non-scaffold
+#         top-level headings are moved under the best-matching section (one
+#         LLM mapping call, lexical fallback using `keywords`), missing
+#         sections are added. The section with `role: executive_summary` is
+#         written last from the whole draft (no duplicate summary heading).
+#       → CoPilot (Co-STORM): at report time a COPY of the mind map is mapped
+#         onto the scaffold (one JSON LLM call, lexical fallback) and the
+#         report is written section by section in scaffold order. The live
+#         mind map and saved state are not modified.
+#   - prompts.section_guidelines → appended to the WriteSection (and lead /
+#         executive-summary) instructions under
+#         "## Section-Specific Guidance:" for the matching scaffold section.
+#   - The keys below that are NOT yet read by any engine code are kept as
+#     declarative intent: allow_dynamic_modification,
+#     human_intervention_policy, discussion.*, polish.*, writing.*.
+
+extends: wikipedia
+
+meta:
+  id: JTBDbyConsumer
+  display_name: JTBD
+  description: >
+    Jobs-To-Be-Done by Consumer business report. Sections are fixed by a
+    scaffold; subsections are added under each scaffold section based on
+    the round-table discussion (or under the section the user is
+    intervening in).
+  version: 1
+  order: 20   # position in the style selector: Wiki, JTBD, Free
+
+outline:
+  style: fixed_scaffold
+  allow_dynamic_modification: false
+  human_intervention_policy:
+    prefer: add_subsection
+    allow_scaffold_mutation: false
+  # `role: executive_summary` marks the section synthesised from the whole
+  # report. `keywords` only feed the lexical fallback used when the LLM
+  # heading/node mapping call fails or omits an item.
+  scaffold:
+    - title: "I. Executive Summary"
+      role: executive_summary
+    - title: "II. Category & Market Context"
+      keywords: [market, category, size, growth, trends, macro, regulation,
+                 regulatory, channel, retail, industry, scope, definition,
+                 geography, region, history, background, landscape overview]
+    - title: "III. Consumer Segments & WHO"
+      keywords: [consumer, segment, demographic, psychographic, persona,
+                 profile, behavior, behaviour, attitudes, audience,
+                 generation, millennial, gen z, users, adoption]
+    - title: "IV. Jobs-To-Be-Done"
+      keywords: [job, jobs, motivation, goals, desired outcomes, occasions,
+                 usage, trigger, functional, emotional, social, needs,
+                 routine, purchase drivers]
+    - title: "V. Pain Points & Unmet Needs"
+      keywords: [pain, pains, unmet, barriers, friction, frustration,
+                 problems, complaints, side effects, sensitivity, safety,
+                 concerns, risks, dissatisfaction, gaps]
+    - title: "VI. Competitive Landscape"
+      keywords: [competitor, competitive, competition, brands, products,
+                 solutions, alternatives, players, pricing, innovation,
+                 technology, positioning, offerings, professional, formats]
+    - title: "VII. Strategic Implications"
+      keywords: [strategy, strategic, implications, recommendations,
+                 opportunities, future, outlook, roadmap, actions,
+                 white space, priorities, conclusion]
+
+discussion:
+  costorm_warmup_scope: full_outline
+  costorm_roundtable_scope: per_section
+  storm_question_scope: per_section
+  section_iteration_order: sequential
+
+polish:
+  # Not read by engine code. With a scaffold, the lead/summary is always
+  # written into the `role: executive_summary` scaffold section.
+  write_lead_section: true
+  run_dedup_polish: true
+
+writing:
+  storm_section_word_target: [450, 800]
+  costorm_section_word_target: [800, 1400]
+  citation_style: inline_bracketed
+  include_references_section: true
+
+# JTBD keeps the full rich-content kit so per-section guidelines can call
+# for tables / Mermaid / equations as needed.
+rich_content:
+  latex_inline: true
+  latex_block: true
+  chemistry: true
+  tables: true
+  mermaid:
+    enabled: true
+    require_caption: true
+    no_linear_chains: true
+  code_blocks: true
+
+prompts:
+  # ----- Outline-generation prompts for STORM (draft + refinement). The
+  # engine additionally enforces the scaffold deterministically afterwards.
+  storm_wiki.outline_generation.WritePageOutline: |
+    Write a Jobs-To-Be-Done (JTBD) by Consumer business report outline.
+    The outline must be:
+    1. Use "#" for section titles and "##" for subsections.
+    2. Use the following fixed top-level structure verbatim, in this order:
+       # I. Executive Summary
+       # II. Category & Market Context
+       # III. Consumer Segments & WHO
+       # IV. Jobs-To-Be-Done
+       # V. Pain Points & Unmet Needs
+       # VI. Competitive Landscape
+       # VII. Strategic Implications
+    3. Add subsections under each top-level section as appropriate to the topic.
+    4. Do not include the topic name itself in the outline.
+    5. Do not add subsections under "# I. Executive Summary"; it is written
+       last as a prose summary of the whole report.
+
+  storm_wiki.outline_generation.WritePageOutlineFromConv: |
+    Improve the outline of a Jobs-To-Be-Done (JTBD) by Consumer business
+    report. You already have a draft outline; refine it using what was
+    learned in the information-seeking conversation so the sub-structure is
+    specific to the topic and backed by the evidence discussed.
+    Rules:
+    1. Use "#" for section titles, "##" for subsections, "###" for
+       sub-subsections. Do not include other information.
+    2. The top-level "#" sections are FIXED. Output exactly these seven,
+       verbatim and in this order, and no other "#" headings:
+       # I. Executive Summary
+       # II. Category & Market Context
+       # III. Consumer Segments & WHO
+       # IV. Jobs-To-Be-Done
+       # V. Pain Points & Unmet Needs
+       # VI. Competitive Landscape
+       # VII. Strategic Implications
+    3. Only add, rename, reorder or remove "##"/"###" subsections. Put any
+       new theme from the conversation as a "##" subsection under the
+       fixed section it belongs to (e.g. regulation or channels under II,
+       product or brand comparisons under VI).
+    4. Leave "# I. Executive Summary" without subsections.
+    5. Do not include the topic name itself in the outline.
+
+  # ----- Persona generation: business analysts, not Wikipedia editors
+  storm_wiki.persona_generator.GenPersona: |
+    You need to select a panel of business and consumer-research analysts who
+    will collaborate to produce a Jobs-To-Be-Done (JTBD) by Consumer report
+    on the topic. Each analyst represents a distinct lens (e.g., consumer
+    insights, category strategy, competitive intelligence, behavioural
+    economics, design research, retail/channel, brand strategy). For each
+    analyst, give a one-line description of what they will focus on.
+    Format: 1. <analyst role>: <description>
+            2. <analyst role>: <description>
+    Do not include analyst names.
+
+  # ----- Co-STORM expert generation: business panel, not Wikipedia editors
+  collaborative_storm.expert_generation.GenerateExpertGeneral: |
+    You need to select a panel of diverse business experts to be invited to a
+    roundtable on the topic, framed as a Jobs-To-Be-Done by Consumer
+    discussion. Include at minimum: a consumer-insights lead, a category
+    strategist, a competitive-intelligence analyst, a behavioural
+    scientist/researcher, and a brand/marketing strategist. Each expert
+    should represent a different perspective. For each, add a one-line
+    description of what they will focus on during the discussion.
+    Do not include speaker names.
+    Strictly follow this format:
+    1. [speaker 1 role]: [speaker 1 short description]
+    2. [speaker 2 role]: [speaker 2 short description]
+
+  # ----- WriteSection (STORM) — JTBD register
+  storm_wiki.article_generation.WriteSection: |
+    Write a Jobs-To-Be-Done (JTBD) by Consumer business-report section
+    based on the collected information.
+
+    ## Format Requirements
+    1. Use "#" for the section title and "##"/"###" for subsections.
+    2. Inline citations: [1], [2], ..., [n]. Do NOT include a References
+       section at the end (a global References section is appended after
+       the report is assembled).
+    3. Write in concise, executive business prose. Avoid encyclopedic or
+       academic tone. Prefer claims supported by evidence + concrete
+       implication for the brand/category.
+
+    ## Rich Content Elements (use where they materially help)
+    - Markdown tables for segment / competitor / pain-point comparisons.
+    - Mermaid diagrams for non-linear flows (e.g., decision branches in
+      the consumer journey, competitive positioning quadrants represented
+      as graphs). Always introduce the diagram in text first and add an
+      italic caption immediately after the fenced block. Never produce a
+      simple linear A→B→C chain. Complex multi-branch diagrams are welcome.
+      Place any diagram EARLY (never as the last element), always close the
+      ```mermaid fence, and if low on space OMIT the diagram rather than
+      emitting a partial/unterminated one.
+    - LaTeX for any quantitative formulas; close all delimiters.
+
+    ## Section-Specific Guidance
+    Apply the per-section guidance the engine appends below as
+    "## Section-Specific Guidance:" verbatim — those instructions take
+    precedence when they conflict with the generic guidance above.
+
+    ## Length & Style
+    - Target ~450-800 words per section.
+    - No filler, no repetition across sections.
+    - Use category-neutral language for consumer segments; do not name
+      specific brands inside the WHO/segments section.
+
+  # ----- WriteSection (Co-STORM) — JTBD register
+  collaborative_storm.article_generation.WriteSection: |
+    Write a Jobs-To-Be-Done (JTBD) by Consumer business-report section
+    based on the round-table discussion's collected information.
+
+    ## Format Requirements
+    1. Inline citations [1], [2], ..., [n]. No References section at the end.
+    2. Executive business prose; concise, evidence-grounded, and tied to
+       practical implications for the brand/category.
+
+    ## Rich Content Elements (use where they materially help)
+    - Markdown tables for segment / competitor / pain-point comparisons.
+    - Mermaid diagrams for non-linear flows; introduce in text first and
+      add an italic caption after the fenced block. No linear chains;
+      complex multi-branch diagrams are welcome. Place any diagram EARLY
+      (never as the last element), always close the ```mermaid fence, and
+      if low on space OMIT the diagram rather than emitting a
+      partial/unterminated one.
+    - LaTeX for quantitative formulas; close all delimiters.
+
+    ## Section-Specific Guidance
+    The engine appends per-section guidance below as
+    "## Section-Specific Guidance:". Those instructions take precedence
+    when they conflict with the generic guidance above.
+
+    ## Length & Style
+    - Target ~800-1400 words per section.
+    - No filler, no repetition across sections.
+    - Use category-neutral language in segments; no brand names inside
+      the WHO/segments section.
+
+  # ----- Per-section guideline lookup, keyed by section title
+  section_guidelines:
+    "I. Executive Summary": |
+      Open with 3-5 bullet headlines a CMO/category lead can act on.
+      Then a tight paragraph (~120 words) summarising: (a) what the JTBD
+      analysis revealed about WHO is being served, (b) the highest-value
+      JTBD, (c) the largest unmet need, and (d) the top strategic
+      implication. Reference later sections by Roman numeral (e.g.,
+      "see §IV") so the summary stays scannable.
+
+    "II. Category & Market Context": |
+      Define the category boundaries used throughout the report (avoid
+      brand-led definitions; use consumer/usage-occasion definitions).
+      Cover market size, growth, key macro forces (regulatory,
+      technological, behavioural), and the strategic frame the rest of
+      the report will use. Use a Markdown table to summarise the top
+      3-5 macro drivers with: Driver | Direction | Time-horizon |
+      Implication.
+
+    "III. Consumer Segments & WHO": |
+      Describe consumer segments in CATEGORY-NEUTRAL terms: do not name
+      specific brands here. For each segment, cover:
+      (a) demographic + psychographic profile,
+      (b) usage occasions,
+      (c) functional vs. emotional vs. social goals,
+      (d) approximate size / share of category demand.
+      Use a Markdown comparison table when 3+ segments are discussed.
+      Conclude with a brief WHO summary identifying the 1-2 segments
+      with the highest strategic priority for the rest of the report.
+
+    "IV. Jobs-To-Be-Done": |
+      Use the canonical JTBD format for every job statement:
+        "When ___ , I want to ___ , so I can ___ ."
+      Group jobs into Functional, Emotional, and Social. For each job
+      include: Job | Trigger | Desired Outcome | Current Workaround |
+      Frequency. End with a prioritisation table (RICE-style or
+      importance × satisfaction-gap) identifying which jobs are
+      under-served. Do not introduce new top-level sections; add
+      subsections under this section if needed.
+
+    "V. Pain Points & Unmet Needs": |
+      For each prioritised job from §IV, list the explicit pains and
+      unmet needs surfaced in the discussion. Distinguish:
+      (a) functional pains (product/usage friction),
+      (b) emotional pains (anxiety, identity, regret),
+      (c) social pains (perception by others).
+      Use a Markdown table: Pain | Severity | Frequency | Affected
+      segment(s) | Evidence (citation). Conclude with the 3-5 highest-
+      leverage unmet needs and explain WHY each is high-leverage.
+
+    "VI. Competitive Landscape": |
+      Map how current solutions (across direct, indirect, and
+      non-consumption alternatives) currently address — or fail to
+      address — the prioritised JTBD from §IV. Use a Markdown table:
+      Solution | Job(s) addressed | Strengths | Gaps | Segments served.
+      Where useful, include a Mermaid graph (NOT a linear chain) showing
+      positioning relative to two strategic dimensions. Add an italic
+      caption immediately after the diagram. Place the diagram EARLY in the
+      section, always close the ```mermaid fence, and if low on space OMIT
+      the diagram rather than emitting a partial/unterminated one.
+
+    "VII. Strategic Implications": |
+      Synthesise §III–§VI into 3-5 strategic moves. For each move state:
+      (a) the underlying job(s) and segment(s),
+      (b) the competitive gap it exploits,
+      (c) the capability the brand must build,
+      (d) the leading and lagging indicators of success,
+      (e) major risks/assumptions.
+      Close with a one-paragraph "what to do in the next 90 days"
+      recommendation. Do not introduce new JTBDs here; reference §IV.

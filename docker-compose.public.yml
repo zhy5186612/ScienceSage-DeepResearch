@@ -1,0 +1,22 @@
+# Public, single-container setup: frontend on :3000, API on :8000 (plain HTTP, local use).
+# cp example.env .env  and set OPENAI_API_KEY, GOOGLE_API_KEY, GOOGLE_CSE_ID (and optionally GOOGLE_PATENT_CSE_ID).
+services:
+  sciencesage_dr:
+    build:
+      context: .
+      dockerfile: Dockerfile.public
+      target: production
+    container_name: sciencesage_dr
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - OPENAI_API_TYPE=openai
+      - ENCODER_API_TYPE=openai
+      - NEXT_PUBLIC_API_BASE=${NEXT_PUBLIC_API_BASE:-http://localhost:8000}
+      - EXTRA_CORS_ORIGINS=${EXTRA_CORS_ORIGINS:-http://localhost:3000}
+    ports:
+      - "3000:3000"
+      - "8000:8000"
+    volumes:
+      - ./Data:/app/Data

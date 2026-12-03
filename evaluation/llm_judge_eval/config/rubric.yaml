@@ -1,0 +1,17 @@
+# Plan v7 rubric (authors' decision 2026-11-26). Kept: criteria the two judges score consistently (Spearman rho >= 0.70
+# in v6). Removed as inconsistent or subjective: accuracy, faithfulness, novelty, interest, depth, text-view presentation
+#. Sources: STORM (Shao et al., 2024), Co-STORM (Jiang et al., 2024); anchors are ours.
+general:
+  relevance:      "Relevance and focus: stays on the topic and goal; no off-topic padding (1 = largely off-topic; 5 = tightly focused)."
+  goal_alignment: "Goal alignment: directly helps the reader achieve the stated GOAL (1 = ignores goal; 5 = fully tailored to it)."
+  coverage:       "Coverage: covers the important aspects of the topic for this goal (1 = major gaps; 5 = comprehensive)."
+  organization:   "Coherence and organization: logical structure, clear sections, smooth flow, no redundancy (1 = disorganized; 5 = excellently structured)."
+  breadth:        "Breadth: range of distinct perspectives, subtopics and source types (1 = single narrow angle; 5 = many complementary angles)."
+pg_extra: {}
+# Rendered-view judging: the judge sees screenshots of the report rendered as a web page (tables, Mermaid diagrams
+# and equations drawn), not the markdown source.
+rendered:
+  visual_clarity:    "Visual clarity and readability of the rendered pages: layout, headings, typography, scannability (1 = hard to read; 5 = very easy to read and navigate)."
+  visual_aids:       "Usefulness of tables, diagrams and equations: they summarize, compare or explain content the reader needs (1 = absent where clearly needed, or decorative; 5 = consistently valuable)."
+  visual_correctness: "Correctness and consistency of the visuals: diagrams render and make sense, table values and equations are consistent with the text (1 = broken or misleading; 5 = fully correct)."
+  overall_presentation: "Overall, how well the presentation helps a reader with the GOAL understand and use the report (1 = poorly; 5 = excellently)."
